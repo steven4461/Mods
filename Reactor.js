@@ -1,46 +1,48 @@
-// auto_reactor.js - Self-Building Nuclear Power Plant (Category: custom)
+// auto_reactor.js - Smart Border-Scanning 51x27 Nuclear Power Plant (Category: custom)
 
-// 1. All-in-One Spawner: Place 1 pixel in "custom" to build the entire reactor & backup tank system
 elements.auto_reactor = {
     color: ["#ffbe0b", "#fb5607"],
     category: "custom",
     state: "solid",
     tick: function(pixel) {
-        const map = [
-            "WWWWWWWWWWWWWWWWW",
-            "W.......G.......W",
-            "W......EEE......W",
-            "W..TTTTTTTTTTT..W",
-            "W..TLLLLLLLLLT..W",
-            "W..TLRRRRRRRLT..W",
-            "W..TLRFCRCRFRLT..W",
-            "W..TLRFCRCRFRLT..W",
-            "W..TLRRRRRRRLT..W",
-            "W..TLLLLLLLLLT..W",
-            "WWWWWWWWWWWWWWWWW"
+        const rle = [
+            "51W", "W49.W", "W12.5G15.5G12.W", "W10.9E11.9E10.W",
+            "W14.E21.E14.W", "W14.E21.E14.W", "W4.43T4.W",
+            "W4.T41LT4.W", "W4.T41LT4.W", "W4.T6L29R6LT4.W",
+            "W4.T6LR27.R6LT4.W", "W4.T6LR3.21F3.R6LT4.W", "W4.T6LR3.21C3.R6LT4.W",
+            "W4.T6LR3.21F3.R6LT4.W", "W4.T6LR3.21C3.R6LT4.W", "W4.T6LR3.21F3.R6LT4.W",
+            "W4.T6LR3.21C3.R6LT4.W", "W4.T6LR3.21F3.R6LT4.W", "W4.T6LR27.R6LT4.W",
+            "W4.T6L29R6LT4.W", "W4.T41LT4.W", "W4.T41LT4.W",
+            "W4.T41LT4.W", "W4.T41LT4.W", "W4.43T4.W", "W49.W", "51W"
         ];
         const key = {
             "W": "rad_shielding", "R": "neutron_reflector", "F": "reactor_fuel",
             "C": "control_rod",   "L": "heavy_coolant",     "T": "backup_fuel_tank",
             "G": "steam_turbine", "E": "wire",              ".": null
         };
-        const ox = pixel.x - 8, oy = pixel.y - 6;
-        for (let r = 0; r < map.length; r++) {
-            for (let c = 0; c < map[r].length; c++) {
+        const rows = rle.map(r => r.replace(/(\d+)([A-Z.])/g, (_, n, ch) => ch.repeat(+n)));
+        const h = rows.length, w = rows[0].length, pad = 4;
+
+        // Smart Border Scan: Clamp origin so all 4 walls stay at least `pad` pixels inside edges
+        const ox = Math.max(pad, Math.min(width - w - pad, pixel.x - Math.floor(w / 2)));
+        const oy = Math.max(pad, Math.min(height - h - pad, pixel.y - Math.floor(h / 2)));
+
+        deletePixel(pixel.x, pixel.y); // Remove spawner if placed outside the clamped footprint
+        for (let r = 0; r < h; r++) {
+            for (let c = 0; c < w; c++) {
                 let x = ox + c, y = oy + r;
-                if (x > 1 && x < width - 1 && y > 1 && y < height - 1) {
+                if (x > 0 && x < width - 1 && y > 0 && y < height - 1) {
                     if (!isEmpty(x, y)) deletePixel(x, y);
-                    if (key[map[r][c]]) createPixel(key[map[r][c]], x, y);
+                    if (key[rows[r][c]]) createPixel(key[rows[r][c]], x, y);
                 }
             }
         }
     }
 };
 
-// 2. Supporting Reactor Components (All stored in "custom" tab)
 elements.reactor_fuel = {
     color: ["#38b000", "#70e000", "#ccff33"],
-    behavior: ["XX|CR:neutron%3|XX", "CR:neutron%3|HT:10|CR:neutron%3", "XX|CR:neutron%3|XX"],
+    behavior: ["XX|CR:neutron%3|XX", "CR:neutron%3|HT:12|CR:neutron%3", "XX|CR:neutron%3|XX"],
     category: "custom",
     state: "solid",
     density: 19100,
@@ -49,12 +51,12 @@ elements.reactor_fuel = {
     stateHigh: "corium",
     conduct: 1,
     tick: function(pixel) {
-        pixel.life = (pixel.life || 1800) - 1;
+        pixel.life = (pixel.life || 2400) - 1;
         if (pixel.life <= 0) changePixel(pixel, "depleted_fuel");
     },
     reactions: {
-        "neutron": { temp1: 600, chance: 0.25 },
-        "heavy_coolant": { temp1: -25, temp2: 30, chance: 0.9 }
+        "neutron": { temp1: 650, chance: 0.25 },
+        "heavy_coolant": { temp1: -30, temp2: 35, chance: 0.9 }
     }
 };
 
@@ -73,11 +75,11 @@ elements.backup_fuel_tank = {
     state: "solid",
     density: 9000,
     tick: function(pixel) {
-        pixel.reserves = pixel.reserves ?? 8;
+        pixel.reserves = pixel.reserves ?? 12;
         if (pixel.reserves <= 0) { pixel.color = "#343a40"; return; }
-        if (pixelTicks % 30 === 0) {
-            for (let dx = -5; dx <= 5; dx++) {
-                for (let dy = -4; dy <= 4; dy++) {
+        if (pixelTicks % 20 === 0) {
+            for (let dx = -16; dx <= 16; dx++) {
+                for (let dy = -12; dy <= 12; dy++) {
                     let target = getPixel(pixel.x + dx, pixel.y + dy);
                     if (target && target.element === "depleted_fuel") {
                         changePixel(target, "reactor_fuel");
@@ -98,12 +100,12 @@ elements.control_rod = {
     density: 8500,
     conduct: 1,
     tick: function(pixel) {
-        if (pixel.temp > 900 || pixel.charge) {
-            pixel.temp -= 40;
-            for (let dx = -1; dx <= 1; dx++) {
-                for (let dy = -1; dy <= 1; dy++) {
+        if (pixel.temp > 850 || pixel.charge) {
+            pixel.temp -= 50;
+            for (let dx = -2; dx <= 2; dx++) {
+                for (let dy = -2; dy <= 2; dy++) {
                     let p = getPixel(pixel.x + dx, pixel.y + dy);
-                    if (p) p.temp -= 35;
+                    if (p) p.temp -= 40;
                 }
             }
         }
@@ -129,7 +131,7 @@ elements.steam_turbine = {
     category: "custom",
     state: "solid",
     conduct: 1,
-    reactions: { "steam": { elem2: "water", charge: 1, temp1: -10, chance: 0.9 } }
+    reactions: { "steam": { elem2: "water", charge: 1, temp1: -15, chance: 0.9 } }
 };
 
 elements.neutron_reflector = {
