@@ -1,45 +1,49 @@
-// Sandboxels Modpack Loader (18 Mods - Joke Category Removed)
-(function() {
-  const modsToLoad = [
-    "mods/logicgates.js",
-    "mods/betterSettings.js",
-    "mods/ExtraMachines.js",
-    "mods/fueled_generators.js",
-    "mods/industry.js",
-    "mods/circuitcore.js",
-    "mods/chem.js",
-    "mods/combustion.js",
-    "mods/wifi.js",
-    "mods/coresbyp.js",
-    "mods/Seed.js",
-    "mods/Add-on-AI.js",
-    "mods/Reactor.js",
-    "mods/aChefsDream.js",
-    "mods/devsnacks.js",
-    "mods/liquid_mixing.js",
-    "mods/elementsManager.js",
-    "mods/morefoodsmod.js"
-  ];
+// Sandboxels Auto-Installer Modpack (Verified Official Mods Only)
+const modList = [
+    "logicgates.js",
+    "betterSettings.js",
+    "circuitcore.js",
+    "nousersthings.js",
+    "ExtraMachines.js",
+    "fueled_generators.js",
+    "industry.js",
+    "chem.js",
+    "coresbyp.js",
+    "aChefsDream.js",
+    "devsnacks.js",
+    "liquid_mixing.js",
+    "elementsManager.js",
+    "morechemistry.js",
+    "solubility.js",
+    "jaydstuff.js"
+    "morefoodsmod.js"
+    "sbstuff.js"
+];
 
-  let enabledMods = JSON.parse(localStorage.getItem("enabledMods") || "[]");
-  let changed = false;
-
-  // Remove sbstuff.js if it is currently enabled
-  if (enabledMods.includes("mods/sbstuff.js")) {
-    enabledMods = enabledMods.filter(mod => mod !== "mods/sbstuff.js");
-    changed = true;
-  }
-
-  // Add the remaining 18 mods if not already enabled
-  modsToLoad.forEach(mod => {
-    if (!enabledMods.includes(mod)) {
-      enabledMods.push(mod);
-      changed = true;
+(function installModpack() {
+    let savedMods = [];
+    try {
+        savedMods = JSON.parse(localStorage.getItem("enabledMods")) || [];
+    } catch (e) {
+        savedMods = Array.isArray(window.enabledMods) ? [...window.enabledMods] : [];
     }
-  });
 
-  if (changed) {
-    localStorage.setItem("enabledMods", JSON.stringify(enabledMods));
-    location.reload();
-  }
+    let addedAny = false;
+
+    for (const mod of modList) {
+        const modPath = `mods/${mod}`;
+        if (!savedMods.includes(modPath)) {
+            savedMods.push(modPath);
+            addedAny = true;
+        }
+    }
+
+    if (addedAny) {
+        localStorage.setItem("enabledMods", JSON.stringify(savedMods));
+        if (Array.isArray(window.enabledMods)) {
+            window.enabledMods = savedMods;
+        }
+        location.reload();
+    }
 })();
+Giant stuff
