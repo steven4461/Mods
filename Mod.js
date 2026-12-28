@@ -1,44 +1,45 @@
-// Sandboxels Auto-Installer Modpack (Verified Official Mods Only)
-const modList = [
-    "logicgates.js",
-    "betterSettings.js",
-    "circuitcore.js",
-    "nousersthings.js",
-    "ExtraMachines.js",
-    "fueled_generators.js",
-    "industry.js",
-    "chem.js",
-    "coresbyp.js",
-    "aChefsDream.js",
-    "devsnacks.js",
-    "liquid_mixing.js",
-    "elementsManager.js",
-    "morechemistry.js",
-    "solubility.js",
-    "jaydstuff.js"
-    "morefoodsmod.js"
-    "sbstuff.js"
-];
+window.addEventListener("load", function () {
+    const newMods = [
+        "mods/logicgates.js",
+        "mods/betterSettings.js",
+        "mods/circuitcore.js",
+        "mods/nousersthings.js",
+        "mods/ExtraMachines.js",
+        "mods/fueled_generators.js",
+        "mods/industry.js",
+        "mods/chem.js",
+        "mods/coresbyp.js",
+        "mods/aChefsDream.js",
+        "mods/devsnacks.js",
+        "mods/liquid_mixing.js",
+        "mods/elementsManager.js",
+        "mods/morechemistry.js",
+        "mods/solubility.js",
+    ];
 
-(function installModpack() {
-    // Target Sandboxels' live enabledMods array directly
-    if (typeof enabledMods !== "undefined" && Array.isArray(enabledMods)) {
-        let added = false;
-        for (const mod of newMods) {
-            if (!enabledMods.includes(mod)) {
-                enabledMods.push(mod);
-                added = true;
-            }
-        }
-        if (added) {
-            if (typeof saveSettings === "function") {
-                saveSettings();
-            } else {
-                try {
-                    localStorage.setItem("enabledMods", JSON.stringify(enabledMods));
-                } catch (e) {}
-            }
-            location.reload();
+    let current = [];
+    try {
+        current = JSON.parse(localStorage.getItem("enabledMods")) || [];
+    } catch (e) {
+        if (typeof enabledMods !== "undefined") current = [...enabledMods];
+    }
+
+    let changed = false;
+    for (const mod of newMods) {
+        if (!current.includes(mod)) {
+            current.push(mod);
+            changed = true;
         }
     }
-})();
+
+    if (changed) {
+        localStorage.setItem("enabledMods", JSON.stringify(current));
+        if (typeof enabledMods !== "undefined") {
+            enabledMods = current;
+        }
+        if (typeof saveSettings === "function") {
+            saveSettings();
+        }
+        setTimeout(() => location.reload(), 300);
+    }
+});
