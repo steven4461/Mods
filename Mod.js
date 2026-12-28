@@ -21,29 +21,24 @@ const modList = [
 ];
 
 (function installModpack() {
-    let savedMods = [];
-    try {
-        savedMods = JSON.parse(localStorage.getItem("enabledMods")) || [];
-    } catch (e) {
-        savedMods = Array.isArray(window.enabledMods) ? [...window.enabledMods] : [];
-    }
-
-    let addedAny = false;
-
-    for (const mod of modList) {
-        const modPath = `mods/${mod}`;
-        if (!savedMods.includes(modPath)) {
-            savedMods.push(modPath);
-            addedAny = true;
+    // Target Sandboxels' live enabledMods array directly
+    if (typeof enabledMods !== "undefined" && Array.isArray(enabledMods)) {
+        let added = false;
+        for (const mod of newMods) {
+            if (!enabledMods.includes(mod)) {
+                enabledMods.push(mod);
+                added = true;
+            }
         }
-    }
-
-    if (addedAny) {
-        localStorage.setItem("enabledMods", JSON.stringify(savedMods));
-        if (Array.isArray(window.enabledMods)) {
-            window.enabledMods = savedMods;
+        if (added) {
+            if (typeof saveSettings === "function") {
+                saveSettings();
+            } else {
+                try {
+                    localStorage.setItem("enabledMods", JSON.stringify(enabledMods));
+                } catch (e) {}
+            }
+            location.reload();
         }
-        location.reload();
     }
 })();
-Giant stuff
